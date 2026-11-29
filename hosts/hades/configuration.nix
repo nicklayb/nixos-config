@@ -62,11 +62,13 @@
       ];
     };
     inputs.logitech.enable = true;
+    inputs.immurok.enable = true;
     nautilus.enable = true;
     networking = {
       enable = true;
       hostname = hostname;
     };
+    node-exporter.enable = true;
     obs_studio = {
       enable = true;
       gpu = "amd";
@@ -109,6 +111,14 @@
     pkgs.freecad
     pkgs.kicad
   ];
+
+  networking.firewall = {
+    # Ports for Robotnic
+    allowedTCPPorts = [
+      4040
+      4041
+    ];
+  };
 
   system.stateVersion = "25.11";
 }
