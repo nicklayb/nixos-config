@@ -1,20 +1,24 @@
 #!/bin/sh
 
-# 1. Mount SD card using `nautilus`
-# 2. Run this script
+SERVER=skynet.nboisvert.local
 
-SERVER=hal.nboisvert.local
-CARD_A="3061-3038"
-CARD_B="4A21-0000"
+if [ -z "$1" ]; then
+  CARD_A="3061-3038"
+  CARD_B="4A21-0000"
 
-if [ -d "/run/media/$USER/$CARD_A" ]; then
-  SD_CARD="/run/media/$USER/$CARD_A"
-  CARD=$CARD_A
-fi
+  if [ -d "/run/media/$USER/$CARD_A" ]; then
+    SD_CARD="/run/media/$USER/$CARD_A"
+    CARD=$CARD_A
+  fi
 
-if [ -d "/run/media/$USER/$CARD_B" ]; then
-  SD_CARD="/run/media/$USER/$CARD_B"
-  CARD=$CARD_B
+  if [ -d "/run/media/$USER/$CARD_B" ]; then
+    SD_CARD="/run/media/$USER/$CARD_B"
+    CARD=$CARD_B
+  fi
+else
+  echo "$1"
+  SD_CARD="/run/media/$USER/$1"
+  CARD=$1
 fi
 
 if [ -z $SD_CARD ]; then
