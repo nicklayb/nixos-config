@@ -12,6 +12,7 @@
     ./desktop_environment/darwin_tiling
     ./dev/linux_builder.nix
     ./services/local_llm.nix
+    ./services/node-exporter.nix
     ./virtualization/colima
   ];
 }
