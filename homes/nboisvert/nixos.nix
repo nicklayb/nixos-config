@@ -1,5 +1,6 @@
 {
   pkgs,
+  lib,
   username,
   inputs,
   ...
@@ -24,7 +25,9 @@
 
   programs.hazelnut = {
     enable = true;
-    configFile = ./hazelnut.toml;
+    configFile = pkgs.replaceVars ./hazelnut/config.toml {
+      move_unique = lib.getExe (pkgs.callPackage ./hazelnut/move-unique.nix { });
+    };
   };
 
   # Scripts

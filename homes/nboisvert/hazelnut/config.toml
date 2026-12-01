@@ -1,0 +1,115 @@
+# Hazelnut configuration template.
+# The move_unique placeholder is replaced at build time (pkgs.replaceVars) with the store
+# path of hazelnut-move-unique, a collision-safe mover that suffixes duplicates
+# as "name (1).ext". Extension matching is case-insensitive in hazelnut.
+# `run` args are not tilde-expanded by hazelnut; the script expands a leading `~`.
+
+[[watch]]
+path = "~/Téléchargements"
+recursive = false
+
+[[watch]]
+path = "~/Documents"
+recursive = false
+
+[[watch]]
+path = "~/"
+recursive = false
+
+[[rule]]
+name = "Torrent"
+
+[rule.condition]
+extension = "torrent"
+age_days_greater_than = 1
+
+[rule.action]
+type = "delete"
+
+[[rule]]
+name = "ISO images"
+
+# Retention: ISO images are deleted once older than 7 days.
+[rule.condition]
+extension = "iso"
+age_days_greater_than = 7
+
+[rule.action]
+type = "delete"
+
+[[rule]]
+name = "PDFs to Documents"
+
+[rule.condition]
+extension = "pdf"
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Documents/PDFs"]
+
+[[rule]]
+name = "Spreadsheets to Documents"
+
+[rule.condition]
+extensions = ["xlsx", "xls", "csv", "ods", "tsv", "numbers"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Documents/Spreadsheets"]
+
+[[rule]]
+name = "Slideshows to Documents"
+
+[rule.condition]
+extensions = ["pptx", "ppt", "odp", "key"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Documents/Slideshows"]
+
+[[rule]]
+name = "Textual documents to Documents"
+
+[rule.condition]
+extensions = ["docx", "doc", "odt", "rtf", "txt", "md", "pages"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Documents/Textual"]
+
+[[rule]]
+name = "3D Models to Documents"
+
+[rule.condition]
+extensions = ["stl", "3mf"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Documents/Models"]
+
+[[rule]]
+name = "Audio to Music"
+
+[rule.condition]
+extensions = ["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma", "aiff", "alac"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Music"]
+
+[[rule]]
+name = "Videos to Videos"
+
+[rule.condition]
+extensions = ["mp4", "mkv", "webm", "avi", "mov", "m4v", "wmv", "flv", "mpg", "mpeg"]
+
+[rule.action]
+type = "run"
+command = "@move_unique@"
+args = ["{path}", "~/Videos"]
