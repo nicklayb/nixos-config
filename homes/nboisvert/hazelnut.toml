@@ -6,6 +6,10 @@ recursive = false
 path = "~/Documents"
 recursive = false
 
+[[watch]]
+path = "~/"
+recursive = false
+
 [[rule]]
 name = "Torrent"
 
