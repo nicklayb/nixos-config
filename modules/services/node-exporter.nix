@@ -15,8 +15,8 @@
     services.prometheus.exporters.node = {
       enable = true;
       port = 9100;
-      openFirewall = true;
-      enabledCollectors = [ "systemd" ];
+      openFirewall = lib.mkIf pkgs.stdenv.isLinux true;
+      enabledCollectors = lib.optionals pkgs.stdenv.isLinux [ "systemd" ];
     };
   };
 }
