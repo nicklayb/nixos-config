@@ -14,6 +14,7 @@
     };
     fonts.enable = true;
     tmux.enable = true;
+    claude.enable = true;
     darwin_tiling = {
       yabai = {
         enable = true;

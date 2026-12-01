@@ -5,6 +5,7 @@
     ./command_line/tmux
     ./command_line/shells
     ./command_line/mise.nix
+    ./dev/claude.nix
     ./fonts/darwin.nix
     ./applications/vscode.nix
     ./applications/alacritty
