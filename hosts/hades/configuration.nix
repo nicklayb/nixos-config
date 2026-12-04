@@ -10,8 +10,6 @@
     ./hardware-configuration.nix
   ];
 
-  bundles.music.enable = true;
-
   home-manager.users.${username} = {
     astronvim.features.copilot = false;
   };
