@@ -14,6 +14,7 @@
     };
     fonts.enable = true;
     tmux.enable = true;
+    claude.enable = true;
     darwin_tiling = {
       yabai = {
         enable = true;
@@ -44,6 +45,7 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH81bTPl401LcgfiCQPVtS2TDmB9zsc3NOz4qzjy3Qif root@hades"
       ];
     };
+    node-exporter.enable = true;
     virtualization.colima.enable = true;
     zen.enable = true;
     zsh = {
@@ -115,6 +117,7 @@
     ];
 
     casks = [
+      "vlc"
       "raycast"
       "reaper"
       "1password"
