@@ -61,6 +61,7 @@
     };
     inputs.logitech.enable = true;
     inputs.immurok.enable = true;
+    inputs.umc202hd.enable = true;
     nautilus.enable = true;
     networking = {
       enable = true;
