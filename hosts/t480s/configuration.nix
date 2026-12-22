@@ -68,11 +68,36 @@
         battery = true;
       };
       monitor = [
-        "eDP-1,1920x1080@60.00Hz,0x1440,1"
-        "HDMI-A-2,2560x1440@120.00Hz,0x0,1"
-        "DP-1,3440x1440@120.00Hz,0x0,1"
-        "DP-3,3440x1440@120.00Hz,0x0,1"
-        "DP-4,3440x1440@120.00Hz,0x0,1"
+        {
+          output = "eDP-1";
+          mode = "1920x1080@60.00Hz";
+          position = "0x1440";
+          scale = 1;
+        }
+        {
+          output = "HDMI-A-2";
+          mode = "2560x1440@120.00Hz";
+          position = "0x0";
+          scale = 1;
+        }
+        {
+          output = "DP-1";
+          mode = "3440x1440@120.00Hz";
+          position = "0x0";
+          scale = 1;
+        }
+        {
+          output = "DP-3";
+          mode = "3440x1440@120.00Hz";
+          position = "0x0";
+          scale = 1;
+        }
+        {
+          output = "DP-4";
+          mode = "3440x1440@120.00Hz";
+          position = "0x0";
+          scale = 1;
+        }
       ];
       hyprpaper = {
         randomWallpapers = {
@@ -89,22 +114,44 @@
           };
         };
       };
-      extraBindingsL = [
-        ", switch:on:Lid Switch, exec, ~/.config/hypr/scripts/lidclosed"
-        ", switch:off:Lid Switch, exec, hyprctl keyword monitor \"e-DP-1, enable\" & hyprctl reload"
-      ];
       extraBindings = [
-        "$mainMod SHIFT, M, exec, ~/.config/scripts/monitors.sh"
-        ", XF86Display, exec, ~/.config/scripts/monitors.sh"
-        ", XF86Favorites, exec, $menu"
-        ", XF86MonBrightnessUp, exec, brightnessctl set +10%"
-        ", XF86MonBrightnessDown, exec, brightnessctl set 10%-"
-        # "CTRL ALT, TAB, hyprexpo:expo, toggle"
+        {
+          keys = "switch:on:Lid Switch";
+          action = ''hl.dsp.exec_cmd("~/.config/hypr/scripts/lidclosed")'';
+          options.locked = true;
+        }
+        {
+          keys = "switch:off:Lid Switch";
+          action = ''hl.dsp.exec_cmd("hyprctl reload")'';
+          options.locked = true;
+        }
+        {
+          keys = "SUPER + SHIFT + M";
+          action = ''hl.dsp.exec_cmd("~/.config/scripts/monitors.sh")'';
+        }
+        {
+          keys = "XF86Display";
+          action = ''hl.dsp.exec_cmd("~/.config/scripts/monitors.sh")'';
+        }
+        {
+          keys = "XF86Favorites";
+          action = ''hl.dsp.exec_cmd("anyrun")'';
+        }
+        {
+          keys = "XF86MonBrightnessUp";
+          action = ''hl.dsp.exec_cmd("brightnessctl set +10%")'';
+        }
+        {
+          keys = "XF86MonBrightnessDown";
+          action = ''hl.dsp.exec_cmd("brightnessctl set 10%-")'';
+        }
       ];
       gestures = [
-        "4, horizontal, workspace"
-        # "4, up, dispatcher, hyprexpo:expo, on"
-        # "4, down, dispatcher, hyprexpo:expo, off"
+        {
+          fingers = 4;
+          direction = "horizontal";
+          action = "workspace";
+        }
       ];
     };
     inputs.logitech.enable = true;

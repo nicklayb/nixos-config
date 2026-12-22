@@ -30,9 +30,25 @@ in
     hyprland = {
       enable = true;
       monitor = [
-        "DP-2,2560x1440@144.01Hz,1440x600,1" # ASUS
-        "DP-3,2560x1440@144.00Hz,0x0,1,transform, 3" # KOORUI
-        "Unknown-1,disable"
+        # ASUS
+        {
+          output = "DP-2";
+          mode = "2560x1440@144.01Hz";
+          position = "1440x600";
+          scale = 1;
+        }
+        # KOORUI
+        {
+          output = "DP-3";
+          mode = "2560x1440@144.00Hz";
+          position = "0x0";
+          scale = 1;
+          transform = 3;
+        }
+        {
+          output = "Unknown-1";
+          disabled = true;
+        }
       ];
       wallpapers = [
         "DP-3,${wallpaperLeft}"

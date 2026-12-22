@@ -5,13 +5,66 @@
   username,
   ...
 }:
+let
+  monitorType = lib.types.submodule {
+    options = {
+      output = lib.mkOption {
+        description = "Monitor output name (e.g. DP-1)";
+        type = lib.types.str;
+      };
+      mode = lib.mkOption {
+        description = "Resolution and refresh rate (e.g. 2560x1440@144.00Hz)";
+        type = lib.types.str;
+        default = "preferred";
+      };
+      position = lib.mkOption {
+        description = "Monitor position (e.g. 0x0)";
+        type = lib.types.str;
+        default = "auto";
+      };
+      scale = lib.mkOption {
+        description = "Monitor scale";
+        type = lib.types.either lib.types.str lib.types.number;
+        default = "auto";
+      };
+      transform = lib.mkOption {
+        description = "Monitor transform (0-7), null keeps Hyprland's default";
+        type = lib.types.nullOr (lib.types.ints.between 0 7);
+        default = null;
+      };
+      disabled = lib.mkOption {
+        description = "Disables the monitor, null keeps Hyprland's default";
+        type = lib.types.nullOr lib.types.bool;
+        default = null;
+      };
+    };
+  };
+
+  bindingType = lib.types.submodule {
+    options = {
+      keys = lib.mkOption {
+        description = "Key combination (e.g. \"SUPER + SHIFT + M\")";
+        type = lib.types.str;
+      };
+      action = lib.mkOption {
+        description = "Raw Lua dispatcher expression (e.g. hl.dsp.exec_cmd(\"foot\"))";
+        type = lib.types.str;
+      };
+      options = lib.mkOption {
+        description = "hl.bind options (locked, repeating, mouse, ...)";
+        type = lib.types.attrsOf lib.types.bool;
+        default = { };
+      };
+    };
+  };
+in
 {
   options = {
     mods.hyprland = {
       enable = lib.mkEnableOption "Enables Hyprland";
       monitor = lib.mkOption {
-        description = "Hyprland monitor configuration";
-        type = lib.types.listOf lib.types.str;
+        description = "Hyprland monitors, rendered as `hl.monitor(...)` calls";
+        type = lib.types.listOf monitorType;
         default = [ ];
       };
       hyprlock = {
@@ -58,13 +111,8 @@
         default = [ "/home/${username}/.background" ];
       };
       extraBindings = lib.mkOption {
-        description = "Extra bindings to register";
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-      };
-      extraBindingsL = lib.mkOption {
-        description = "Extra bindings (bindl) to register";
-        type = lib.types.listOf lib.types.str;
+        description = "Extra bindings to register, rendered as `hl.bind(...)` calls";
+        type = lib.types.listOf bindingType;
         default = [ ];
       };
       extraExecOnce = lib.mkOption {
@@ -73,9 +121,24 @@
         default = [ ];
       };
       gestures = lib.mkOption {
-        description = "Trackpad gestures";
-        type = lib.types.listOf lib.types.str;
+        description = "Trackpad gestures, rendered as `hl.gesture(...)` calls";
+        type = lib.types.listOf (
+          lib.types.attrsOf (
+            lib.types.oneOf [
+              lib.types.str
+              lib.types.int
+              lib.types.bool
+            ]
+          )
+        );
         default = [ ];
+        example = [
+          {
+            fingers = 4;
+            direction = "horizontal";
+            action = "workspace";
+          }
+        ];
       };
       cursorInactiveTimeout = lib.mkOption {
         description = "Timeout before the cursor disappears from inactivity";
@@ -186,13 +249,14 @@
 
       services.dunst.enable = true;
 
+      # The catppuccin port only ships a hyprlang `source` file, which the Lua config cannot load.
+      catppuccin.hyprland.enable = false;
+
       wayland.windowManager.hyprland = {
         enable = true;
-        settings = import ./hyprland.nix {
-          config = config;
-          monitor = config.mods.hyprland.monitor;
-        };
-        configType = "hyprlang";
+        # Hyprland >= 0.57 only reads hyprland.lua; hyprland.conf is ignored.
+        configType = "lua";
+        extraConfig = import ./hyprland.nix { inherit config lib; };
         plugins = [
           pkgs.hyprlandPlugins.hyprspace
         ];

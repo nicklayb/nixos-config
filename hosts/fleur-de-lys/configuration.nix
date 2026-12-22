@@ -18,7 +18,12 @@
   mods.firefox.enable = true;
   mods.hyprland.enable = true;
   mods.hyprland.monitor = [
-    "DP-3,2560x1440@144.01Hz,0x0,1"
+    {
+      output = "DP-3";
+      mode = "2560x1440@144.01Hz";
+      position = "0x0";
+      scale = 1;
+    }
   ];
   mods.hyprland.wallpapers = [ "DP-3,/home/${username}/.background" ];
   mods.nautilus.enable = true;

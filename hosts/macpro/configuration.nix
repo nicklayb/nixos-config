@@ -38,8 +38,21 @@
     hyprland = {
       enable = true;
       monitor = [
-        "DP-1,2560x1440@144.00Hz,1440x600,1" # ASUS
-        "DP-2,2560x1440@144.00Hz,0x0,1,transform, 3" # KOORUI
+        # ASUS
+        {
+          output = "DP-1";
+          mode = "2560x1440@144.00Hz";
+          position = "1440x600";
+          scale = 1;
+        }
+        # KOORUI
+        {
+          output = "DP-2";
+          mode = "2560x1440@144.00Hz";
+          position = "0x0";
+          scale = 1;
+          transform = 3;
+        }
       ];
       hyprpaper = {
         randomWallpapers = {

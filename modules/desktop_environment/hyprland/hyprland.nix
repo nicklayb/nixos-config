@@ -1,211 +1,233 @@
-{ monitor, config, ... }:
+# Renders the Hyprland Lua configuration (Hyprland >= 0.57 only reads hyprland.lua).
+{ config, lib }:
 let
-  configLauncher = config.mods.hyprland.launcher;
+  hyprlandConfig = config.mods.hyprland;
+  toLua = lib.generators.toLua { };
+
+  terminal = "alacritty";
+  browser = "zen-twilight";
+  fileManager = "dolphin";
+  mainModifier = "SUPER";
   launcher =
-    if configLauncher == "anyrun" then
+    if hyprlandConfig.launcher == "anyrun" then
       "anyrun"
     else
       "pgrep -x wofi >/dev/null 2>&1 || wofi --show drun";
-in
-{
-  "$terminal" = "alacritty";
-  "$browser" = "zen-twilight";
-  "$fileManager" = "dolphin";
-  "$menu" = launcher;
-  "$mainMod" = "SUPER";
 
-  exec-once = [
+  workspaceNumbers = lib.range 1 10;
+  splitRatios = [
+    "0.2"
+    "0.4"
+    "0.6"
+    "0.8"
+    "1.0"
+    "1.2"
+    "1.4"
+    "1.6"
+    "1.8"
+  ];
+  resizeStepPixels = 100;
+  pictureInPictureTitles = [
+    "Picture-in-Picture"
+    "Incrustation vidéo"
+  ];
+
+  # Builds a binding attribute set matching the `mods.hyprland.extraBindings` shape.
+  mkBinding = keys: action: options: { inherit keys action options; };
+
+  # Hyprland keys bound to the workspace number (key 0 maps to workspace 10).
+  workspaceKey = workspace: toString (lib.mod workspace 10);
+
+  execute = command: "hl.dsp.exec_cmd(${toLua command})";
+
+  workspaceBindings = lib.concatMap (workspace: [
+    (mkBinding "${mainModifier} + ${workspaceKey workspace}" "hl.dsp.focus({ workspace = ${toString workspace} })" { })
+    (mkBinding "${mainModifier} + SHIFT + ${workspaceKey workspace}" "hl.dsp.window.move({ workspace = ${toString workspace} })" { })
+  ]) workspaceNumbers;
+
+  splitRatioBindings = lib.imap1 (
+    index: ratio:
+    mkBinding "${mainModifier} + ALT + ${toString index}" "hl.dsp.layout(${toLua "splitratio ${ratio} exact"})" { }
+  ) splitRatios;
+
+  directionalBindings = lib.concatMap (
+    direction:
+    let
+      resizeOffsetByDirection = {
+        right = "x = ${toString resizeStepPixels}, y = 0";
+        left = "x = -${toString resizeStepPixels}, y = 0";
+        up = "x = 0, y = -${toString resizeStepPixels}";
+        down = "x = 0, y = ${toString resizeStepPixels}";
+      };
+    in
+    [
+      (mkBinding "${mainModifier} + ${direction}" "hl.dsp.focus({ direction = ${toLua direction} })" { })
+      (mkBinding "${mainModifier} + SHIFT + ${direction}" "hl.dsp.window.resize({ ${resizeOffsetByDirection.${direction}}, relative = true })" { })
+      (mkBinding "${mainModifier} + ALT + ${direction}" "hl.dsp.window.swap({ direction = ${toLua direction} })" { })
+    ]
+  ) [ "left" "right" "up" "down" ];
+
+  bindings = [
+    (mkBinding "${mainModifier} + RETURN" (execute "uwsm app -- ${terminal}") { })
+    (mkBinding "${mainModifier} + SHIFT + Q" "hl.dsp.window.close()" { })
+    (mkBinding "${mainModifier} + E" (execute fileManager) { })
+    (mkBinding "${mainModifier} + Z" (execute browser) { })
+    (mkBinding "${mainModifier} + V" ''hl.dsp.window.float({ action = "toggle" })'' { })
+    (mkBinding "${mainModifier} + D" (execute launcher) { })
+    (mkBinding "${mainModifier} + P" (execute "~/.config/scripts/power-menu.sh") { })
+    (mkBinding "${mainModifier} + W" (execute "~/.config/scripts/wikis.sh") { })
+    (mkBinding "${mainModifier} + J" ''hl.dsp.layout("togglesplit")'' { })
+    (mkBinding "${mainModifier} + L" (execute "loginctl lock-session") { })
+    (mkBinding "${mainModifier} + SHIFT + F" ''hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })'' { })
+    (mkBinding "${mainModifier} + X" (execute "hyprshot --clipboard-only -m output") { })
+    (mkBinding "${mainModifier} + SHIFT + P" (execute "1password --quick-access") { })
+    (mkBinding "${mainModifier} + SHIFT + X" (execute "hyprshot --clipboard-only -m region") { })
+    (mkBinding "Print" (execute "hyprshot --clipboard-only -m region") { })
+    (mkBinding "${mainModifier} + S" ''hl.dsp.workspace.toggle_special("magic")'' { })
+    (mkBinding "${mainModifier} + SHIFT + S" ''hl.dsp.window.move({ workspace = "special:magic" })'' { })
+    (mkBinding "${mainModifier} + mouse_down" ''hl.dsp.focus({ workspace = "e+1" })'' { })
+    (mkBinding "${mainModifier} + mouse_up" ''hl.dsp.focus({ workspace = "e-1" })'' { })
+    (mkBinding "XF86AudioRaiseVolume" (execute "pactl set-sink-volume 0 +10%") {
+      locked = true;
+      repeating = true;
+    })
+    (mkBinding "XF86AudioLowerVolume" (execute "pactl set-sink-volume 0 -10%") {
+      locked = true;
+      repeating = true;
+    })
+    (mkBinding "XF86AudioMute" (execute "pactl set-sink-mute 0 toggle") { locked = true; })
+    (mkBinding "${mainModifier} + mouse:272" "hl.dsp.window.drag()" { mouse = true; })
+    (mkBinding "${mainModifier} + mouse:273" "hl.dsp.window.resize()" { mouse = true; })
+  ]
+  ++ directionalBindings
+  ++ workspaceBindings
+  ++ splitRatioBindings
+  ++ hyprlandConfig.extraBindings;
+
+  renderBinding =
+    binding:
+    let
+      renderedOptions = lib.optionalString (binding.options != { }) ", ${toLua binding.options}";
+    in
+    "hl.bind(${toLua binding.keys}, ${binding.action}${renderedOptions})";
+
+  # Drops unset optional monitor fields so Hyprland keeps its own defaults.
+  renderMonitor =
+    monitor: "hl.monitor(${toLua (lib.filterAttrs (_name: value: value != null) monitor)})";
+
+  renderAnimation =
+    leaf: speed: bezier: style:
+    "hl.animation(${
+      toLua (
+        {
+          inherit leaf speed bezier;
+          enabled = true;
+        }
+        // lib.optionalAttrs (style != null) { inherit style; }
+      )
+    })";
+
+  pictureInPictureRules = lib.imap0 (
+    index: title:
+    "hl.window_rule(${
+      toLua {
+        name = "picture-in-picture-${toString index}";
+        match.title = title;
+        float = true;
+        no_dim = true;
+        pin = true;
+        force_rgbx = true;
+      }
+    })"
+  ) pictureInPictureTitles;
+
+  startupCommands = [
     "waybar"
     "lxqt-policykit-agent"
   ]
-  ++ config.mods.hyprland.extraExecOnce;
+  ++ hyprlandConfig.extraExecOnce;
 
-  env = [
-    "XCURSOR_SIZE,24"
-    "HYPRCURSOR_SIZE,24"
-  ];
-
-  general = {
-    gaps_in = config.mods.hyprland.gaps;
-    gaps_out = config.mods.hyprland.gaps;
-    border_size = 2;
-    "col.active_border" = "rgba(ff65baee) rgba(ffab7dee) 45deg";
-    "col.inactive_border" = "rgba(595959aa)";
-    resize_on_border = false;
-    allow_tearing = "false";
-    layout = "dwindle";
-  };
-
-  decoration = {
-    rounding = 8;
-    active_opacity = 0.98;
-    inactive_opacity = 0.96;
-    dim_inactive = config.mods.hyprland.dimInactive;
-    blur = {
-      enabled = true;
-      size = 3;
-      passes = 1;
-      vibrancy = 0.1696;
+  generalConfig = {
+    general = {
+      gaps_in = hyprlandConfig.gaps;
+      gaps_out = hyprlandConfig.gaps;
+      border_size = 2;
+      col = {
+        active_border = {
+          colors = [
+            "rgba(ff65baee)"
+            "rgba(ffab7dee)"
+          ];
+          angle = 45;
+        };
+        inactive_border = "rgba(595959aa)";
+      };
+      resize_on_border = false;
+      allow_tearing = false;
+      layout = "dwindle";
+    };
+    decoration = {
+      rounding = 8;
+      active_opacity = 0.98;
+      inactive_opacity = 0.96;
+      dim_inactive = hyprlandConfig.dimInactive;
+      blur = {
+        enabled = true;
+        size = 3;
+        passes = 1;
+        vibrancy = 0.1696;
+      };
+    };
+    cursor.inactive_timeout = hyprlandConfig.cursorInactiveTimeout;
+    animations.enabled = true;
+    dwindle.preserve_split = true;
+    master.new_status = "master";
+    misc = {
+      force_default_wallpaper = -1;
+      disable_hyprland_logo = false;
+    };
+    input = {
+      kb_layout = "ca";
+      kb_variant = "multix";
+      kb_model = "";
+      kb_options = "";
+      kb_rules = "";
+      follow_mouse = 1;
+      sensitivity = 0;
+      touchpad = {
+        natural_scroll = false;
+        disable_while_typing = false;
+      };
     };
   };
-  cursor = {
-    inactive_timeout = config.mods.hyprland.cursorInactiveTimeout;
-  };
-  animations = {
-    enabled = true;
+in
+lib.concatLines (
+  map renderMonitor hyprlandConfig.monitor
+  ++ [
+    ''hl.env("XCURSOR_SIZE", "24")''
+    ''hl.env("HYPRCURSOR_SIZE", "24")''
+    "hl.config(${toLua generalConfig})"
     # Ease curves: https://easings.net/
-    bezier = [
-      "easeInOut, 0.83, 0, 0.17, 1"
-    ];
-    animation = [
-      "windows, 1, 6, easeInOut, slide"
-      "windowsOut, 1, 6, default, slide"
-      "border, 1, 10, default"
-      "borderangle, 1, 8, default"
-      "fade, 1, 6, default"
-      "workspaces, 1, 6, easeInOut"
-    ];
-  };
-  dwindle = {
-    preserve_split = true;
-  };
-  master = {
-    new_status = "master";
-  };
-
-  misc = {
-    force_default_wallpaper = -1;
-    disable_hyprland_logo = false;
-  };
-  input = {
-    kb_layout = "ca";
-    kb_variant = "multix";
-    kb_model = "";
-    kb_options = "";
-    kb_rules = "";
-    follow_mouse = 1;
-    sensitivity = 0;
-    touchpad = {
-      natural_scroll = false;
-      disable_while_typing = false;
-    };
-  };
-
-  gesture = config.mods.hyprland.gestures;
-
-  device = {
-    name = "epic-mouse-v1";
-    sensitivity = -0.5;
-  };
-  bind = [
-    "$mainMod, RETURN, exec, uwsm app -- $terminal"
-    "$mainMod SHIFT, Q, killactive,"
-    "$mainMod, E, exec, $fileManager"
-    "$mainMod, Z, exec, $browser"
-    "$mainMod, V, togglefloating,"
-    "$mainMod, D, exec, $menu"
-    "$mainMod, P, exec, ~/.config/scripts/power-menu.sh"
-    "$mainMod, W, exec, ~/.config/scripts/wikis.sh"
-    "$mainMod, J, layoutmsg, togglesplit, # dwindle"
-    "$mainMod, L, exec, loginctl lock-session"
-    "$mainMod SHIFT, F, fullscreen"
-    "$mainMod, X, exec, hyprshot --clipboard-only -m output"
-    "$mainMod SHIFT, P, exec, 1password --quick-access"
-    "$mainMod SHIFT, X, exec, hyprshot --clipboard-only -m region"
-    ", Print, exec, hyprshot --clipboard-only -m region"
-
-    "$mainMod, left, movefocus, l"
-    "$mainMod, right, movefocus, r"
-    "$mainMod, up, movefocus, u"
-    "$mainMod, down, movefocus, d"
-
-    "$mainMod, 1, workspace, 1"
-    "$mainMod, 2, workspace, 2"
-    "$mainMod, 3, workspace, 3"
-    "$mainMod, 4, workspace, 4"
-    "$mainMod, 5, workspace, 5"
-    "$mainMod, 6, workspace, 6"
-    "$mainMod, 7, workspace, 7"
-    "$mainMod, 8, workspace, 8"
-    "$mainMod, 9, workspace, 9"
-    "$mainMod, 0, workspace, 10"
-
-    "$mainMod ALT, 1, layoutmsg, splitratio 0.2 exact"
-    "$mainMod ALT, 2, layoutmsg, splitratio 0.4 exact"
-    "$mainMod ALT, 3, layoutmsg, splitratio 0.6 exact"
-    "$mainMod ALT, 4, layoutmsg, splitratio 0.8 exact"
-    "$mainMod ALT, 5, layoutmsg, splitratio 1.0 exact"
-    "$mainMod ALT, 6, layoutmsg, splitratio 1.2 exact"
-    "$mainMod ALT, 7, layoutmsg, splitratio 1.4 exact"
-    "$mainMod ALT, 8, layoutmsg, splitratio 1.6 exact"
-    "$mainMod ALT, 9, layoutmsg, splitratio 1.8 exact"
-
-    "$mainMod SHIFT, 1, movetoworkspace, 1"
-    "$mainMod SHIFT, 2, movetoworkspace, 2"
-    "$mainMod SHIFT, 3, movetoworkspace, 3"
-    "$mainMod SHIFT, 4, movetoworkspace, 4"
-    "$mainMod SHIFT, 5, movetoworkspace, 5"
-    "$mainMod SHIFT, 6, movetoworkspace, 6"
-    "$mainMod SHIFT, 7, movetoworkspace, 7"
-    "$mainMod SHIFT, 8, movetoworkspace, 8"
-    "$mainMod SHIFT, 9, movetoworkspace, 9"
-    "$mainMod SHIFT, 0, movetoworkspace, 10"
-
-    "$mainMod SHIFT, right, resizewindowpixel, 100 0, activewindow"
-    "$mainMod SHIFT, left, resizewindowpixel, -100 0, activewindow"
-    "$mainMod SHIFT, up, resizewindowpixel, 0 -100, activewindow"
-    "$mainMod SHIFT, down, resizewindowpixel, 0 100, activewindow"
-
-    "$mainMod ALT, right, swapwindow, r"
-    "$mainMod ALT, left, swapwindow, l"
-    "$mainMod ALT, up, swapwindow, u"
-    "$mainMod ALT, down, swapwindow, d"
-
-    "$mainMod, S, togglespecialworkspace, magic"
-    "$mainMod SHIFT, S, movetoworkspace, special:magic"
-
-    "$mainMod, mouse_down, workspace, e+1"
-    "$mainMod, mouse_up, workspace, e-1"
+    ''hl.curve("easeInOut", { type = "bezier", points = { { 0.83, 0 }, { 0.17, 1 } } })''
+    (renderAnimation "windows" 6 "easeInOut" "slide")
+    (renderAnimation "windowsOut" 6 "default" "slide")
+    (renderAnimation "border" 10 "default" null)
+    (renderAnimation "borderangle" 8 "default" null)
+    (renderAnimation "fade" 6 "default" null)
+    (renderAnimation "workspaces" 6 "easeInOut" null)
+    ''hl.device({ name = "epic-mouse-v1", sensitivity = -0.5 })''
   ]
-  ++ config.mods.hyprland.extraBindings;
-
-  # Bind + L (even when locked) + E (repeat when held)
-  bindle = [
-    ", XF86AudioRaiseVolume, exec, pactl set-sink-volume 0 +10%"
-    ", XF86AudioLowerVolume, exec, pactl set-sink-volume 0 -10%"
-  ];
-  bindl = [
-    ", XF86AudioMute, exec, pactl set-sink-mute 0 toggle"
+  ++ map (gesture: "hl.gesture(${toLua gesture})") hyprlandConfig.gestures
+  ++ map renderBinding bindings
+  ++ [
+    ''hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })''
+    ''hl.window_rule({ name = "youtube-no-dim", match = { title = "(.*)YouTube(.*)" }, no_dim = true })''
+    ''hl.window_rule({ name = "plex-no-dim", match = { title = "Plex(.*)" }, no_dim = true })''
   ]
-  ++ config.mods.hyprland.extraBindingsL;
-
-  # Move/resize windows with mainMod + LMB/RMB and dragging;
-  bindm = [
-    "$mainMod, mouse:272, movewindow"
-    "$mainMod, mouse:273, resizewindow"
-  ];
-
-  windowrule =
-    let
-      pipTitles = [
-        "Picture-in-Picture"
-        "Incrustation vidéo"
-      ];
-      makeFloating = title: [
-        "match:title ${title}, float on"
-        "match:title ${title}, no_dim 1"
-        "match:title ${title}, pin on"
-        "match:title ${title}, force_rgbx 1"
-      ];
-
-      floating = builtins.foldl' (acc: title: acc ++ makeFloating title) [ ] pipTitles;
-    in
-    [
-      "match:class .*, suppress_event maximize"
-      "match:title title:(.*)YouTube(.*), no_dim 1"
-      "match:title title:Plex(.*), no_dim 1"
-    ]
-    ++ floating;
-
-  monitor = monitor;
-}
+  ++ pictureInPictureRules
+  ++ [
+    ''
+      hl.on("hyprland.start", function()
+      ${lib.concatMapStrings (command: "  hl.exec_cmd(${toLua command})\n") startupCommands}end)''
+  ]
+)

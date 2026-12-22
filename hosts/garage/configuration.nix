@@ -20,11 +20,22 @@
     gaps = 0;
     dimInactive = false;
     monitor = [
-      "eDP-1,1920x1080@60.00Hz,0x0,1"
+      {
+        output = "eDP-1";
+        mode = "1920x1080@60.00Hz";
+        position = "0x0";
+        scale = 1;
+      }
     ];
     extraBindings = [
-      ", F4, exec, ~/.config/touchscreen/toggle.sh"
-      ", F3, exec, ~/dev/photo_boite/kiosk.sh"
+      {
+        keys = "F4";
+        action = ''hl.dsp.exec_cmd("~/.config/touchscreen/toggle.sh")'';
+      }
+      {
+        keys = "F3";
+        action = ''hl.dsp.exec_cmd("~/dev/photo_boite/kiosk.sh")'';
+      }
     ];
     wallpapers = [
       "eDP-1,/home/${username}/.background"
