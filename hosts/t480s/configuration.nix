@@ -1,5 +1,4 @@
 {
-  lib,
   pkgs,
   stateVersion,
   username,
@@ -24,25 +23,6 @@
   home-manager.users.${username} = {
     xdg.configFile = {
       "hypr/scripts/lidclosed".source = ./scripts/lidclosed.sh;
-    };
-  };
-
-  systemd.user.services.lid_switch = {
-    enable = true;
-    unitConfig = {
-      type = "oneshot";
-    };
-    description = "Lid switch handler";
-    after = [ "graphical-session.target" ];
-    serviceConfig = {
-      execStart =
-        let
-          script = pkgs.writeShellApplication {
-            name = "lidclosed";
-            text = ./scripts/lidclosed.sh;
-          };
-        in
-        lib.getExe script;
     };
   };
 

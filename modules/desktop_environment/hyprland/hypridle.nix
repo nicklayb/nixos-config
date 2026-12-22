@@ -33,7 +33,8 @@ in
     # Triggered by `loginctl unlock-session` (logind Unlock signal); SIGUSR1 makes hyprlock unlock.
     unlock_cmd = "${pkgs.procps}/bin/pkill -USR1 -x hyprlock";
     before_sleep_cmd = "loginctl lock-session";
-    after_sleep_cmd = "hyprctl dispatch dpms on";
+    # Hyprland 0.57+ wraps the dispatch argument as `hl.dispatch(<argument>)`, so it must be a Lua dispatcher.
+    after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
   };
 
   listener = [
