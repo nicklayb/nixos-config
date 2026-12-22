@@ -14,6 +14,6 @@ case $op in
 		loginctl lock-session
                 ;;
         logout)
-                hyprctl dispatch exit
+                hyprctl dispatch 'hl.dsp.exit()'
                 ;;
 esac
