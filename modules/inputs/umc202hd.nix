@@ -6,6 +6,9 @@ let
   umcPreferredProfile = "HiFi";
   # Higher than any other sink so the UMC202HD becomes the default output and graph driver
   umcPriority = 2000;
+  # WirePlumber 0.5.19 deadlocks while creating the UCM SplitPCM loopback nodes of this card,
+  # which hangs every PulseAudio client (e.g. Zen freezes playing its context menu sound).
+  umcSplitPcmEnabled = false;
 in
 {
   options = {
@@ -25,7 +28,10 @@ in
         "monitor.alsa.rules" = [
           {
             matches = [ { "device.name" = umcDeviceName; } ];
-            actions.update-props."device.profile" = umcPreferredProfile;
+            actions.update-props = {
+              "device.profile" = umcPreferredProfile;
+              "api.alsa.split-enable" = umcSplitPcmEnabled;
+            };
           }
           {
             matches = [ { "node.name" = umcOutputNodePattern; } ];

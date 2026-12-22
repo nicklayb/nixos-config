@@ -1,5 +1,5 @@
 # Renders the Hyprland Lua configuration (Hyprland >= 0.57 only reads hyprland.lua).
-{ config, lib }:
+{ config, lib, pkgs }:
 let
   hyprlandConfig = config.mods.hyprland;
   toLua = lib.generators.toLua { };
@@ -27,6 +27,13 @@ let
     "1.8"
   ];
   resizeStepPixels = 100;
+  # PipeWire volume control (wpctl ships with WirePlumber; pactl is not installed).
+  wpctl = lib.getExe' pkgs.wireplumber "wpctl";
+  defaultSink = "@DEFAULT_AUDIO_SINK@";
+  defaultSource = "@DEFAULT_AUDIO_SOURCE@";
+  volumeStepPercent = 10;
+  # Upper bound for volume raises, as a ratio of 100% (prevents over-amplification).
+  volumeMaximumRatio = "1.0";
   pictureInPictureTitles = [
     "Picture-in-Picture"
     "Incrustation vidéo"
@@ -87,15 +94,16 @@ let
     (mkBinding "${mainModifier} + SHIFT + S" ''hl.dsp.window.move({ workspace = "special:magic" })'' { })
     (mkBinding "${mainModifier} + mouse_down" ''hl.dsp.focus({ workspace = "e+1" })'' { })
     (mkBinding "${mainModifier} + mouse_up" ''hl.dsp.focus({ workspace = "e-1" })'' { })
-    (mkBinding "XF86AudioRaiseVolume" (execute "pactl set-sink-volume 0 +10%") {
+    (mkBinding "XF86AudioRaiseVolume" (execute "${wpctl} set-volume -l ${volumeMaximumRatio} ${defaultSink} ${toString volumeStepPercent}%+") {
       locked = true;
       repeating = true;
     })
-    (mkBinding "XF86AudioLowerVolume" (execute "pactl set-sink-volume 0 -10%") {
+    (mkBinding "XF86AudioLowerVolume" (execute "${wpctl} set-volume ${defaultSink} ${toString volumeStepPercent}%-") {
       locked = true;
       repeating = true;
     })
-    (mkBinding "XF86AudioMute" (execute "pactl set-sink-mute 0 toggle") { locked = true; })
+    (mkBinding "XF86AudioMute" (execute "${wpctl} set-mute ${defaultSink} toggle") { locked = true; })
+    (mkBinding "XF86AudioMicMute" (execute "${wpctl} set-mute ${defaultSource} toggle") { locked = true; })
     (mkBinding "${mainModifier} + mouse:272" "hl.dsp.window.drag()" { mouse = true; })
     (mkBinding "${mainModifier} + mouse:273" "hl.dsp.window.resize()" { mouse = true; })
   ]

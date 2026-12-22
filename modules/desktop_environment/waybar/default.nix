@@ -3,7 +3,6 @@
   lib,
   pkgs,
   username,
-  pkgs-25-11,
   ...
 }:
 {
@@ -18,17 +17,7 @@
     };
   };
   config = lib.mkIf config.mods.waybar.enable {
-    # nixpkgs.overlays =
-    #   let
-    #     waybarOverlay = self: super: {
-    #       waybar = super.waybar.overrideAttrs (oldAttrs: {
-    #         mesonFlags = oldAttrs.mesonFlags ++ [ "-Dexperimental=true" ];
-    #       });
-    #     };
-    #   in
-    #   [ waybarOverlay ];
     environment.systemPackages = [
-      #     pkgs.waybar
       pkgs.libappindicator
     ];
 
@@ -36,7 +25,7 @@
       catppuccin.waybar.enable = false;
       programs.waybar = {
         enable = true;
-        package = pkgs-25-11.waybar;
+        package = pkgs.waybar;
         style = ./${config.mods.waybar.theme}.css;
       };
       xdg.configFile."waybar/config".source = ./config.json;

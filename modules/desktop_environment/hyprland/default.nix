@@ -254,9 +254,9 @@ in
 
       wayland.windowManager.hyprland = {
         enable = true;
-        # Hyprland >= 0.57 only reads hyprland.lua; hyprland.conf is ignored.
         configType = "lua";
-        extraConfig = import ./hyprland.nix { inherit config lib; };
+        systemd.enable = false;
+        extraConfig = import ./hyprland.nix { inherit config lib pkgs; };
         plugins = [
           pkgs.hyprlandPlugins.hyprspace
         ];
