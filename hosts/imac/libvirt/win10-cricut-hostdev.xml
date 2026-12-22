@@ -1,0 +1,17 @@
+<!--
+  USB passthrough of the Cricut cutter (vendor 0x20d3) to the win10 domain.
+  WinApps uses RDP, so SPICE USB redirection does not apply: in
+  `sudo virsh edit win10`, delete both
+    <redirdev bus='usb' type='spicevmc'>...</redirdev>
+  blocks.
+  Replace PRODUCT_ID with the value from `lsusb | grep -i 20d3`
+  (format "ID 20d3:xxxx" -> 0xxxxx), then apply persistently:
+    `virsh attach-device win10 <this file>` with the config flag.
+  startupPolicy='optional' lets the VM boot when the Cricut is unplugged.
+-->
+<hostdev mode='subsystem' type='usb' managed='yes'>
+  <source startupPolicy='optional'>
+    <vendor id='0x20d3'/>
+    <product id='PRODUCT_ID'/>
+  </source>
+</hostdev>

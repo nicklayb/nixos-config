@@ -1,0 +1,13 @@
+<!--
+  Replaces the hades bridge0 <interface> of the win10 domain (imac has no bridge0).
+  Same MAC and model as on hades, so Windows keeps its NIC identity and the
+  DHCP reservation in default-network-host.xml applies.
+  Apply with `sudo virsh edit win10`: replace the whole existing
+  <interface type='bridge'>...</interface> block with this one
+  (libvirt will add the <address> element back by itself).
+-->
+<interface type='network'>
+  <mac address='52:54:00:9a:90:60'/>
+  <source network='default'/>
+  <model type='e1000e'/>
+</interface>

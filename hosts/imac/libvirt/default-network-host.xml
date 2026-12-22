@@ -1,0 +1,7 @@
+<!--
+  Static DHCP lease for the win10 domain on the libvirt "default" NAT network.
+  Must match mods.virtualization.winapps.rdpAddress in ../configuration.nix.
+  Apply with `virsh net-update default add ip-dhcp-host` on this file,
+  both live and config (persistent and on the running network).
+-->
+<host mac='52:54:00:9a:90:60' name='win10' ip='192.168.122.50'/>

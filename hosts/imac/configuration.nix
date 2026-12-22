@@ -21,6 +21,12 @@
   mods.plasma.withSddm = true;
   mods.printing.enable = true;
   mods.zen.enable = true;
+  mods.virtualization.winapps = {
+    enable = true;
+    vmName = "win10";
+    # Static DHCP lease, see ./libvirt/default-network-host.xml
+    rdpAddress = "192.168.122.50";
+  };
 
   environment.systemPackages = [
     pkgs.mbpfan
