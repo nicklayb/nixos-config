@@ -3,6 +3,10 @@
 # enables QEMU/KVM and writes ~/.config/winapps/winapps.conf.
 # Credentials are kept out of the Nix store, in a user-managed file
 # (see `credentialsFileName`), read at runtime.
+# WinApps only reads a per-user config (~/.config/winapps/winapps.conf), so it
+# is written through home-manager for every user listed in `users`.
+# Each entry of `applications` becomes a system-wide desktop entry launching
+# the Windows executable with `winapps manual`.
 {
   config,
   lib,
@@ -10,6 +14,7 @@
   inputs,
   system,
   username,
+  stateVersion,
   ...
 }:
 let
@@ -23,6 +28,8 @@ let
   configDirectory = ".config/winapps";
   credentialsFileName = "credentials.conf";
   credentialsPath = "$HOME/${configDirectory}/${credentialsFileName}";
+  desktopEntryPrefix = "winapps";
+  desktopCategories = [ "Graphics" ];
 
   # Prints RDP_PASS from the credentials file; used through FREERDP_ASKPASS so
   # the password never appears on the FreeRDP command line.
@@ -49,6 +56,51 @@ let
       source "${credentialsPath}"
     fi
   '';
+
+  # Home-manager configuration writing winapps.conf for one user. The
+  # stateVersion default only matters for users not otherwise managed by
+  # home-manager.
+  userConfiguration = _user: {
+    home.stateVersion = lib.mkDefault stateVersion;
+    home.file."${configDirectory}/winapps.conf".text = configuration;
+  };
+
+  # Wrapper script running the Windows executable through `winapps manual`.
+  # Keeping the Windows path in a shell script avoids the .desktop Exec
+  # escaping rules for backslashes and spaces.
+  makeLauncher =
+    name: application:
+    pkgs.writeShellScript "${desktopEntryPrefix}-${name}" ''
+      exec ${winappsPackages.winapps}/bin/winapps manual ${lib.escapeShellArg application.windowsExecutable}
+    '';
+
+  makeDesktopItem =
+    name: application:
+    pkgs.makeDesktopItem {
+      name = "${desktopEntryPrefix}-${name}";
+      desktopName = application.displayName;
+      exec = "${makeLauncher name application}";
+      icon = application.icon;
+      categories = desktopCategories;
+    };
+
+  applicationModule = lib.types.submodule {
+    options = {
+      displayName = lib.mkOption {
+        type = lib.types.str;
+        description = "Name shown in the application menu.";
+      };
+      windowsExecutable = lib.mkOption {
+        type = lib.types.str;
+        description = "Full Windows path of the executable, e.g. C:\\Program Files\\App\\App.exe.";
+      };
+      icon = lib.mkOption {
+        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+        default = null;
+        description = "Icon file path or icon theme name.";
+      };
+    };
+  };
 in
 {
   options = {
@@ -64,6 +116,16 @@ in
         default = "";
         description = "IPv4 address of the Windows VM; empty lets WinApps detect it.";
       };
+      users = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ username ];
+        description = "Users receiving a winapps.conf through home-manager.";
+      };
+      applications = lib.mkOption {
+        type = lib.types.attrsOf applicationModule;
+        default = { };
+        description = "Windows applications exposed as desktop entries, keyed by identifier.";
+      };
     };
   };
   config = lib.mkIf settings.enable {
@@ -73,10 +135,9 @@ in
       winappsPackages.winapps
       winappsPackages.winapps-launcher
       pkgs.freerdp
-    ];
+    ]
+    ++ lib.mapAttrsToList makeDesktopItem settings.applications;
 
-    home-manager.users.${username} = {
-      home.file."${configDirectory}/winapps.conf".text = configuration;
-    };
+    home-manager.users = lib.genAttrs settings.users userConfiguration;
   };
 }
