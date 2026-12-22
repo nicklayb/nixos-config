@@ -142,7 +142,7 @@
       pkgs.libnotify
       pkgs.kdePackages.qtmultimedia
       pkgs.wl-clipboard
-      pkgs.libsForQt5.qt5.qtgraphicaleffects
+      pkgs.qt5.qtgraphicaleffects
       pkgs.lxqt.lxqt-policykit
     ];
 
