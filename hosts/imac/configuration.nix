@@ -8,9 +8,7 @@
 
 let
   partnerUsername = "evelynn";
-  # PLACEHOLDER: assumed default per-user Electron install path; <USER> must be
-  # replaced by the Windows account name once the real path is confirmed.
-  cricutDesignSpaceExecutable = "C:\\Users\\<USER>\\AppData\\Local\\Programs\\Cricut Design Space\\Cricut Design Space.exe";
+  cricutDesignSpaceExecutable = "C:\Users\Nicolas Boisvert\AppData\Local\Programs\Cricut Design Space\Cricut Design Space.exe";
 in
 {
   imports = [
@@ -30,7 +28,6 @@ in
   mods.virtualization.winapps = {
     enable = true;
     vmName = "win10";
-    # Static DHCP lease, see ./libvirt/default-network-host.xml
     rdpAddress = "192.168.122.50";
     users = [
       username
@@ -71,6 +68,14 @@ in
   users.users.${partnerUsername} = {
     isNormalUser = true;
     description = "Eve-Lynn Laforme";
+  };
+
+  users.groups.family = {
+    gid = 1500;
+    members = [
+      username
+      partnerUsername
+    ];
   };
 
   nix.settings.experimental-features = [
