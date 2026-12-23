@@ -22,6 +22,9 @@ let
   winappsPackages = inputs.winapps.packages.${system};
 
   backend = "libvirt";
+  # WinApps calls bare `virsh`, which defaults to the per-user session for
+  # non-root users; the VM lives in the system instance.
+  libvirtSystemUri = "qemu:///system";
   rdpPort = 3389;
   rdpFlags = "/cert:tofu /sound /microphone +home-drive";
   displayScale = 100;
@@ -130,6 +133,8 @@ in
   };
   config = lib.mkIf settings.enable {
     mods.virtualization.qemu.enable = true;
+
+    environment.sessionVariables.LIBVIRT_DEFAULT_URI = libvirtSystemUri;
 
     environment.systemPackages = [
       winappsPackages.winapps
