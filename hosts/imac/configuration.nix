@@ -8,7 +8,8 @@
 
 let
   partnerUsername = "evelynn";
-  cricutDesignSpaceExecutable = "C:\Users\Nicolas Boisvert\AppData\Local\Programs\Cricut Design Space\Cricut Design Space.exe";
+  # Backslashes must be doubled: in a Nix string "\U" silently becomes "U".
+  cricutDesignSpaceExecutable = "C:\\Users\\Nicolas Boisvert\\AppData\\Local\\Programs\\Cricut Design Space\\Cricut Design Space.exe";
 in
 {
   imports = [
