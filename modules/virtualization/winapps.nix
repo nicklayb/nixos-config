@@ -29,7 +29,12 @@ let
   libvirtGroup = "libvirtd";
   kvmGroup = "kvm";
   rdpPort = 3389;
-  rdpFlags = "/cert:tofu /sound /microphone +home-drive";
+  baseRdpFlags = "/cert:tofu /sound /microphone +home-drive";
+  rdpFlags =
+    if settings.remoteResolution == null then
+      baseRdpFlags
+    else
+      "${baseRdpFlags} /size:${settings.remoteResolution}";
   displayScale = 100;
   configDirectory = ".config/winapps";
   credentialsFileName = "credentials.conf";
@@ -121,6 +126,16 @@ in
         type = lib.types.str;
         default = "";
         description = "IPv4 address of the Windows VM; empty lets WinApps detect it.";
+      };
+      remoteResolution = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "2560x1440";
+        description = ''
+          Size of the remote Windows session (FreeRDP `/size:`). Should match
+          the local screen, otherwise maximized RemoteApp windows stay confined
+          to FreeRDP's small default area.
+        '';
       };
       users = lib.mkOption {
         type = lib.types.listOf lib.types.str;

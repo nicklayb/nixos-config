@@ -30,6 +30,9 @@ in
     enable = true;
     vmName = "win10";
     rdpAddress = "192.168.122.50";
+    # Slightly below the native 2560x1440 panel so maximized windows don't
+    # slide under the Plasma panel (tuned by hand).
+    remoteResolution = "2500x1350";
     users = [
       username
       partnerUsername
