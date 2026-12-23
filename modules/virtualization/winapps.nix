@@ -25,6 +25,7 @@ let
   # WinApps calls bare `virsh`, which defaults to the per-user session for
   # non-root users; the VM lives in the system instance.
   libvirtSystemUri = "qemu:///system";
+  libvirtGroup = "libvirtd";
   rdpPort = 3389;
   rdpFlags = "/cert:tofu /sound /microphone +home-drive";
   displayScale = 100;
@@ -144,5 +145,10 @@ in
     ++ lib.mapAttrsToList makeDesktopItem settings.applications;
 
     home-manager.users = lib.genAttrs settings.users userConfiguration;
+
+    # Every WinApps user must reach the system libvirt instance without sudo.
+    users.users = lib.genAttrs settings.users (_username: {
+      extraGroups = [ libvirtGroup ];
+    });
   };
 }
