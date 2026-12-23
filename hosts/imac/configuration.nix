@@ -43,6 +43,7 @@ in
     pkgs.mbpfan
     pkgs.handbrake
     pkgs.abcde
+    pkgs.vim
   ];
 
   systemd.services.mbpfan = {
